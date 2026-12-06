@@ -526,27 +526,30 @@ function insert_game() {
 				);
 			}
 
-			$post_id = wp_insert_post( [
-				'post_type'   => 'gc_game',
-				'post_title'  => esc_html( $game['title'] ),
-				'post_status' => 'draft',
-			] );
+			// The title check above stays as it was; create() checks the BGG ID.
+			$post_id = \GC\GamesCollector\Game\create(
+				[
+					'title'           => $game['title'],
+					'bgg_id'          => $game_id,
+					'min_players'     => $game['minplayers'],
+					'max_players'     => $game['maxplayers'],
+					'age'             => $game['minage'],
+					'min_time'        => $game['minplaytime'],
+					'max_time'        => $game['maxplaytime'],
+					'allow_duplicate' => true,
+				]
+			);
 
-			if ( ! is_wp_error( $post_id ) ) {
+			if ( is_wp_error( $post_id ) ) {
+				return wp_die(
+					esc_html( $post_id->get_error_message() ),
+					esc_html__( 'Game not added', 'games-collector' ),
+					[ 'back_link' => true ]
+				);
+			}
+
+			if ( $post_id ) {
 				$redirect_url = admin_url( sprintf( 'post.php?post=%d&action=edit', $post_id ) );
-
-				// Add game meta.
-				add_post_meta( $post_id, '_gc_min_players', absint( $game['minplayers'] ) );
-				add_post_meta( $post_id, '_gc_max_players', absint( $game['maxplayers'] ) );
-				add_post_meta( $post_id, '_gc_age', absint( $game['minage'] ) );
-				add_post_meta( $post_id, '_gc_link', sprintf( 'https://www.boardgamegeek.com/boardgame/%d/', $game_id ) );
-				add_post_meta( $post_id, '_gc_bgg_id', $game_id );
-
-				if ( absint( $game['minplaytime'] ) === absint( $game['maxplaytime'] ) ) {
-					add_post_meta( $post_id, '_gc_time', esc_html( $game['minplaytime'] ) );
-				} else {
-					add_post_meta( $post_id, '_gc_time', esc_html( $game['minplaytime'] . '-' . $game['maxplaytime'] ) );
-				}
 
 				if ( isset( $game['categories'] ) ) {
 					foreach ( $game['categories'] as $game_attribute ) {
