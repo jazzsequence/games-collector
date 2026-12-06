@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+	Unit suite: plain PHPUnit with stubbed WordPress functions. No database, no network.
+	Run: vendor/bin/phpunit -c phpunit-unit.xml.dist
+	The integration suite (phpunit.xml.dist) still needs the WordPress test library.
+-->
+<phpunit
+	bootstrap="tests/unit/bootstrap.php"
+	backupGlobals="false"
+	colors="true"
+	convertErrorsToExceptions="true"
+	convertNoticesToExceptions="true"
+	convertWarningsToExceptions="true"
+	convertDeprecationsToExceptions="true"
+	failOnRisky="true"
+	verbose="true"
+	>
+	<testsuites>
+		<testsuite name="unit">
+			<directory suffix="Test.php">./tests/unit/</directory>
+		</testsuite>
+	</testsuites>
+</phpunit>
