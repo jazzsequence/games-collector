@@ -54,6 +54,35 @@ function register_routes() {
 					'default' => 'ASC',
 					'enum'    => [ 'ASC', 'DESC' ],
 				],
+				'bgg_id'   => [
+					'description'       => __( 'Limit results to games with this BoardGameGeek ID.', 'games-collector' ),
+					'type'              => 'integer',
+					'minimum'           => 1,
+					'sanitize_callback' => 'absint',
+				],
+				'search'   => [
+					'description'       => __( 'Limit results to games whose title contains this text.', 'games-collector' ),
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				],
+			],
+		]
+	);
+
+	register_rest_route(
+		'gc/v1',
+		'/games/(?P<id>\\d+)',
+		[
+			'methods'             => \WP_REST_Server::READABLE,
+			'callback'            => __NAMESPACE__ . '\\get_game',
+			'permission_callback' => '__return_true',
+			'args'                => [
+				'id' => [
+					'description'       => __( 'The game post ID.', 'games-collector' ),
+					'type'              => 'integer',
+					'minimum'           => 1,
+					'sanitize_callback' => 'absint',
+				],
 			],
 		]
 	);
@@ -81,6 +110,23 @@ function get_games( \WP_REST_Request $request ) {
 		'order'          => $order,
 	];
 
+	$bgg_id = absint( $request->get_param( 'bgg_id' ) );
+	if ( $bgg_id ) {
+		// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Lookup by provider ID.
+		$args['meta_query'] = [
+			[
+				'key'   => '_gc_bgg_id',
+				'value' => $bgg_id,
+			],
+		];
+	}
+
+	$search = $request->get_param( 'search' );
+	if ( is_string( $search ) && '' !== $search ) {
+		$args['s']              = $search;
+		$args['search_columns'] = [ 'post_title' ];
+	}
+
 	$query = new \WP_Query( $args );
 	$games = [];
 
@@ -93,6 +139,30 @@ function get_games( \WP_REST_Request $request ) {
 	$response->header( 'X-WP-TotalPages', $query->max_num_pages );
 
 	return $response;
+}
+
+/**
+ * Return one published game.
+ *
+ * Answers 404 for anything the list would not show: other post types,
+ * drafts, private and password-protected games.
+ *
+ * @since  2.1.0
+ * @param  \WP_REST_Request $request The REST request object.
+ * @return \WP_REST_Response|\WP_Error The game, or a 404 error.
+ */
+function get_game( \WP_REST_Request $request ) {
+	$post = get_post( absint( $request['id'] ) );
+
+	if ( ! $post || 'gc_game' !== $post->post_type || 'publish' !== $post->post_status || '' !== $post->post_password ) {
+		return new \WP_Error(
+			'gc_game_not_found',
+			__( 'Game not found.', 'games-collector' ),
+			[ 'status' => 404 ]
+		);
+	}
+
+	return new \WP_REST_Response( format_game( $post ), 200 );
 }
 
 /**
