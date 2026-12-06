@@ -512,15 +512,18 @@ function insert_game() {
 			$game = get_bgg_game( $game_id );
 
 			// Check if game already exists.
-			$existing_game = get_posts( [ 
-				'title' => $game['title'],
-				'post_type' => 'gc_game',
-				'numberposts' => 1,
-			] );
+			$existing_game = find_existing_game( $game_id, $game['title'] );
 
-			if ( count( $existing_game ) > 0 ) {
+			if ( $existing_game ) {
 				return wp_die(
-					esc_html__( 'A game with that title already exists. Please try again.', 'games-collector' ),
+					esc_html(
+						sprintf(
+							// Translators: 1: game title, 2: post status (e.g. draft, trash).
+							__( 'This game is already in your collection as "%1$s" (status: %2$s).', 'games-collector' ),
+							get_the_title( $existing_game ),
+							get_post_status( $existing_game )
+						)
+					),
 					esc_html__( 'Duplicate game found', 'games-collector' ),
 					[ 'back_link' => true ]
 				);
@@ -580,6 +583,59 @@ function insert_game() {
 	}
 
 	return wp_die( esc_html__( 'Security check failed. What were you doing?', 'games-collector' ), esc_html__( 'Nonce check failed', 'games-collector' ) );
+}
+
+/**
+ * Find the game an import of this BGG game would duplicate.
+ *
+ * A game with the same BGG ID, in any status including drafts and the
+ * trash, is a duplicate. A game with the same title counts only when it
+ * has no BGG ID, because nothing else tells the two apart. A same-title
+ * game with a different BGG ID is a different game (an edition or a
+ * reprint) and doesn't block the import.
+ *
+ * @since  2.1.0
+ * @param  int    $bgg_id The BGG ID being imported.
+ * @param  string $title  The game title from BGG.
+ * @return int            The existing game's post ID, or 0.
+ */
+function find_existing_game( int $bgg_id, string $title ): int {
+	$statuses = [ 'publish', 'future', 'draft', 'pending', 'private', 'trash' ];
+
+	if ( $bgg_id ) {
+		$same_id = get_posts( [
+			'post_type'      => 'gc_game',
+			'post_status'    => $statuses,
+			'meta_key'       => '_gc_bgg_id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Duplicate check by provider ID.
+			'meta_value'     => $bgg_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Duplicate check by provider ID.
+			'posts_per_page' => 1,
+			'orderby'        => 'ID',
+			'order'          => 'ASC',
+			'fields'         => 'ids',
+		] );
+
+		if ( $same_id ) {
+			return (int) $same_id[0];
+		}
+	}
+
+	$same_title = get_posts( [
+		'post_type'      => 'gc_game',
+		'post_status'    => $statuses,
+		'title'          => $title,
+		'posts_per_page' => 50,
+		'orderby'        => 'ID',
+		'order'          => 'ASC',
+		'fields'         => 'ids',
+	] );
+
+	foreach ( $same_title as $post_id ) {
+		if ( '' === (string) get_post_meta( $post_id, '_gc_bgg_id', true ) ) {
+			return (int) $post_id;
+		}
+	}
+
+	return 0;
 }
 
 /**
