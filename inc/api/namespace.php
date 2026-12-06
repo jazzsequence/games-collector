@@ -62,6 +62,9 @@ function register_routes() {
 /**
  * Return all published games with their metadata.
  *
+ * Password-protected games are left out: this route is public and
+ * format_game() returns the title, BGG link and artwork.
+ *
  * @since  1.4.0
  * @param  \WP_REST_Request $request The REST request object.
  * @return \WP_REST_Response         The REST response.
@@ -75,6 +78,7 @@ function get_games( \WP_REST_Request $request ) {
 	$args = [
 		'post_type'      => 'gc_game',
 		'post_status'    => 'publish',
+		'has_password'   => false,
 		'posts_per_page' => $per_page,
 		'paged'          => $page,
 		'orderby'        => $orderby,
