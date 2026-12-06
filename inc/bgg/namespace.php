@@ -240,6 +240,7 @@ function get_bgg_game( $id ) {
 		$xml = simplexml_load_string( wp_remote_retrieve_body( $response ) );
 		$game = $xml->item;
 		$data = [
+			'type'        => sanitize_bgg_type( (string) $game->attributes()['type'] ),
 			'title'       => (string) $game->name->attributes()['value'],
 			'image'       => (string) $game->image,
 			'minplayers'  => (int) $game->minplayers->attributes()['value'],
@@ -539,8 +540,9 @@ function insert_game() {
 				add_post_meta( $post_id, '_gc_min_players', absint( $game['minplayers'] ) );
 				add_post_meta( $post_id, '_gc_max_players', absint( $game['maxplayers'] ) );
 				add_post_meta( $post_id, '_gc_age', absint( $game['minage'] ) );
-				add_post_meta( $post_id, '_gc_link', sprintf( 'https://www.boardgamegeek.com/boardgame/%d/', $game_id ) );
+				add_post_meta( $post_id, '_gc_link', get_bgg_link( $game_id, $game['type'] ) );
 				add_post_meta( $post_id, '_gc_bgg_id', $game_id );
+				add_post_meta( $post_id, '_gc_bgg_type', $game['type'] );
 
 				if ( absint( $game['minplaytime'] ) === absint( $game['maxplaytime'] ) ) {
 					add_post_meta( $post_id, '_gc_time', esc_html( $game['minplaytime'] ) );
@@ -637,4 +639,51 @@ function get_attribute_like( $search ) {
 function attach_bgg_image( $post_id, $game ) {
 	$image_id = media_sideload_image( esc_url_raw( $game['image'] ), $post_id, esc_html( $game['title'] ), 'id' );
 	set_post_thumbnail( $post_id, $image_id );
+}
+
+/**
+ * BGG thing types and the page each one lives on.
+ *
+ * BGG IDs are only unique within a thing type, and the board game, RPG and
+ * video game sites each serve their own types. The type tells the
+ * importer which page to link to.
+ *
+ * @since  2.1.0
+ * @return array Thing type => URL format with %d for the ID.
+ */
+function get_bgg_types() {
+	return [
+		'boardgame'          => 'https://www.boardgamegeek.com/boardgame/%d/',
+		'boardgameexpansion' => 'https://www.boardgamegeek.com/boardgameexpansion/%d/',
+		'boardgameaccessory' => 'https://www.boardgamegeek.com/boardgameaccessory/%d/',
+		'rpgitem'            => 'https://rpggeek.com/rpgitem/%d/',
+		'videogame'          => 'https://videogamegeek.com/videogame/%d/',
+	];
+}
+
+/**
+ * Return a known BGG thing type, or boardgame.
+ *
+ * Games imported before 2.1.0 have no stored type; they were all linked as
+ * board games, so boardgame is the default.
+ *
+ * @since  2.1.0
+ * @param  string $type Thing type from the BGG API or post meta.
+ * @return string
+ */
+function sanitize_bgg_type( $type ) {
+	$type = sanitize_key( $type );
+	return array_key_exists( $type, get_bgg_types() ) ? $type : 'boardgame';
+}
+
+/**
+ * Build the public page link for a BGG ID of a given thing type.
+ *
+ * @since  2.1.0
+ * @param  int    $id   BGG ID.
+ * @param  string $type Thing type. Unknown or empty types link as boardgame.
+ * @return string
+ */
+function get_bgg_link( $id, $type = 'boardgame' ) {
+	return sprintf( get_bgg_types()[ sanitize_bgg_type( $type ) ], absint( $id ) );
 }

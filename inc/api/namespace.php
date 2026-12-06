@@ -110,6 +110,7 @@ function format_game( \WP_Post $post ) {
 	$difficulty  = get_post_meta( $post->ID, '_gc_difficulty', true );
 	$link        = get_post_meta( $post->ID, '_gc_link', true );
 	$bgg_id      = get_post_meta( $post->ID, '_gc_bgg_id', true );
+	$bgg_type    = get_post_meta( $post->ID, '_gc_bgg_type', true );
 	$attributes  = wp_get_object_terms( $post->ID, 'gc_attribute', [ 'fields' => 'slugs' ] );
 	$attr_names  = wp_get_object_terms( $post->ID, 'gc_attribute', [ 'fields' => 'names' ] );
 
@@ -142,6 +143,7 @@ function format_game( \WP_Post $post ) {
 		'difficulty'     => $difficulty ?: null,
 		'url'            => $link ?: null,
 		'bgg_id'         => $bgg_id ? absint( $bgg_id ) : null,
+		'bgg_type'       => $bgg_id ? \GC\GamesCollector\BGG\sanitize_bgg_type( $bgg_type ) : null,
 		'attributes'     => is_wp_error( $attr_names ) ? [] : array_values( $attr_names ),
 		'attribute_slugs' => is_wp_error( $attributes ) ? [] : array_values( $attributes ),
 		'featured_image' => $featured_image,
