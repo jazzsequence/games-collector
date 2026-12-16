@@ -222,13 +222,14 @@ function get_the_attribute_list( $post_id = 0, $before = '', $seperator = ', ', 
 		if ( isset( $post->ID ) ) {
 			$post_id = $post->ID;
 		} else {
-			return new WP_Error( 'cannot_get_attribute', esc_html__( 'No post ID given for game. Cannot get attributes.', 'games-collector' ) );
+			return new \WP_Error( 'cannot_get_attribute', esc_html__( 'No post ID given for game. Cannot get attributes.', 'games-collector' ) );
 		}
 	}
 
 	$terms      = '';
 	$attributes = get_the_terms( $post_id, 'gc_attribute' );
-	if ( ! is_wp_error( $attributes ) ) {
+	// get_the_terms() returns false when the game has no attributes.
+	if ( $attributes && ! is_wp_error( $attributes ) ) {
 		$count    = count( $attributes );
 		$iterator = 1;
 		foreach ( $attributes as $term ) {
