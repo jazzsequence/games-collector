@@ -66,10 +66,11 @@ function autoload_init() {
 		$plugin_vendor = __DIR__ . '/vendor/johnbillion/extended-cpts/extended-cpts.php';
 		$root_vendor = ABSPATH . '/vendor/johnbillion/extended-cpts/extended-cpts.php';
 		
-		// Check if extended cpts exists. If not, deactivate the plugin.
-		$exists = file_exists( $plugin_vendor ) || file_exists( $root_vendor );
-		if ( $exists ) {
-			$files[] = $exists ? $plugin_vendor : $root_vendor;
+		// Prefer the plugin's own copy, then the root copy. If neither exists, deactivate the plugin.
+		if ( file_exists( $plugin_vendor ) ) {
+			$files[] = $plugin_vendor;
+		} elseif ( file_exists( $root_vendor ) ) {
+			$files[] = $root_vendor;
 		} elseif ( function_exists( '\deactivate_plugins' ) ) {
 			/* Extended CPTs not found — deactivate if the admin function is available. */
 			\deactivate_plugins( plugin_basename( __FILE__ ) );
