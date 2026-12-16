@@ -691,6 +691,17 @@ function get_attribute_like( $search ) {
  * @param  array $game    The array of game data from BGG.
  */
 function attach_bgg_image( $post_id, $game ) {
+	/* BGG doesn't have an image for every game, and sideloading can fail. The game is already imported at this point, so a missing thumbnail must not break the import. */
+	if ( empty( $game['image'] ) ) {
+		return;
+	}
+
 	$image_id = media_sideload_image( esc_url_raw( $game['image'] ), $post_id, esc_html( $game['title'] ), 'id' );
+
+	/* media_sideload_image() returns a WP_Error on failure; passing that to set_post_thumbnail() casts it to an int and raises a PHP warning. */
+	if ( is_wp_error( $image_id ) ) {
+		return;
+	}
+
 	set_post_thumbnail( $post_id, $image_id );
 }
