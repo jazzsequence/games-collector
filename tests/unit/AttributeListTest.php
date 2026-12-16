@@ -46,8 +46,14 @@ class AttributeListTest extends TestCase {
 	public function test_game_with_attributes_lists_them() {
 		$c1                    = GC_Unit_Fixtures::catalog( 'FX-C1' );
 		GC_Unit::$terms[ $c1 ] = [
-			(object) [ 'slug' => 'co-op', 'name' => 'Co-op' ],
-			(object) [ 'slug' => 'solo', 'name' => 'Solo' ],
+			(object) [
+				'slug' => 'co-op',
+				'name' => 'Co-op',
+			],
+			(object) [
+				'slug' => 'solo',
+				'name' => 'Solo',
+			],
 		];
 
 		$this->assertSame(

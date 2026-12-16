@@ -59,7 +59,10 @@ class GC_Test_Duplicates extends WP_UnitTestCase {
 			return [
 				'headers'  => [],
 				'body'     => $body,
-				'response' => [ 'code' => 200, 'message' => 'OK' ],
+				'response' => [
+					'code' => 200,
+					'message' => 'OK',
+				],
 				'cookies'  => [],
 				'filename' => null,
 			];
@@ -105,7 +108,7 @@ class GC_Test_Duplicates extends WP_UnitTestCase {
 	 * @throws WPDieException Always.
 	 */
 	public function throw_die( $message ) {
-		throw new WPDieException( is_string( $message ) ? $message : 'wp_die' );
+		throw new WPDieException( esc_html( is_string( $message ) ? $message : 'wp_die' ) );
 	}
 
 	/**
@@ -132,7 +135,11 @@ class GC_Test_Duplicates extends WP_UnitTestCase {
 	 * A draft with the same BGG ID blocks the import (FX-C4).
 	 */
 	public function test_draft_with_same_id_blocks() {
-		$draft = self::factory()->post->create( [ 'post_type' => 'gc_game', 'post_title' => 'Harbor Lights: Storm Season', 'post_status' => 'draft' ] );
+		$draft = self::factory()->post->create( [
+			'post_type' => 'gc_game',
+			'post_title' => 'Harbor Lights: Storm Season',
+			'post_status' => 'draft',
+		] );
 		update_post_meta( $draft, '_gc_bgg_id', 9000003 );
 
 		$this->assertTrue( $this->import( 9000003 ) );
@@ -143,7 +150,11 @@ class GC_Test_Duplicates extends WP_UnitTestCase {
 	 * A published game with the same title and a different BGG ID doesn't block (FX-W1, FX-W2).
 	 */
 	public function test_same_title_different_id_imports() {
-		$first = self::factory()->post->create( [ 'post_type' => 'gc_game', 'post_title' => 'Harbor Lights', 'post_status' => 'publish' ] );
+		$first = self::factory()->post->create( [
+			'post_type' => 'gc_game',
+			'post_title' => 'Harbor Lights',
+			'post_status' => 'publish',
+		] );
 		update_post_meta( $first, '_gc_bgg_id', 9000001 );
 
 		$this->import( 9000002 );
