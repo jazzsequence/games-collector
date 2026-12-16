@@ -73,8 +73,11 @@ class GC_Test_Duplicates extends WP_UnitTestCase {
 	/**
 	 * Run the importer and report whether it stopped with wp_die().
 	 *
+	 * A successful import ends in wp_safe_redirect() and exit, so the redirect
+	 * is intercepted too; otherwise the import path would end the test run.
+	 *
 	 * @param int $bgg_id BGG ID.
-	 * @return bool
+	 * @return bool True if the import was refused with wp_die().
 	 */
 	private function import( $bgg_id ) {
 		$_POST = [
@@ -82,14 +85,27 @@ class GC_Test_Duplicates extends WP_UnitTestCase {
 			'bgg_search_results'        => $bgg_id,
 		];
 		add_filter( 'wp_die_handler', [ $this, 'die_handler' ] );
+		add_filter( 'wp_redirect', [ $this, 'throw_redirect' ] );
 		try {
 			BGG\insert_game();
 		} catch ( WPDieException $e ) {
 			return true;
+		} catch ( RuntimeException $e ) {
+			return false;
 		} finally {
 			remove_filter( 'wp_die_handler', [ $this, 'die_handler' ] );
+			remove_filter( 'wp_redirect', [ $this, 'throw_redirect' ] );
 		}
 		return false;
+	}
+
+	/**
+	 * Throw instead of redirecting, so the importer's exit is never reached.
+	 *
+	 * @throws RuntimeException Always.
+	 */
+	public function throw_redirect() { // phpcs:ignore WordPressVIPMinimum.Hooks.AlwaysReturnInFilter.MissingReturnStatement -- Never returns; the throw is the point.
+		throw new RuntimeException( 'redirect' );
 	}
 
 	/**
