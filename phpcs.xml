@@ -22,6 +22,7 @@
   <!-- Ignore sniffs against things that we explicitly want for Pantheon upstreams. -->
   <rule ref="Pantheon-WP">
 	<exclude name="WordPress.WP.GlobalVariablesOverride.Prohibited"/>
+    <exclude name="WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page" />
   </rule>
 
   <!--
