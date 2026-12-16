@@ -25,6 +25,20 @@
     <exclude name="WordPressVIPMinimum.Performance.NoPaging.posts_per_page_posts_per_page" />
   </rule>
 
+  <!-- PHPUnit test files follow PSR naming and legitimately use filesystem/exec helpers. -->
+  <rule ref="WordPress.Files.FileName">
+    <exclude-pattern>tests/unit/</exclude-pattern>
+  </rule>
+  <rule ref="Universal.Files.SeparateFunctionsFromOO">
+    <exclude-pattern>tests/</exclude-pattern>
+  </rule>
+  <rule ref="WordPressVIPMinimum.Functions.RestrictedFunctions">
+    <exclude-pattern>tests/</exclude-pattern>
+  </rule>
+  <rule ref="WordPress.PHP.DiscouragedPHPFunctions">
+    <exclude-pattern>tests/</exclude-pattern>
+  </rule>
+
   <!--
   Prevent errors caused by WordPress Coding Standards not supporting PHP 8.0+.
   See https://github.com/WordPress/WordPress-Coding-Standards/issues/2035

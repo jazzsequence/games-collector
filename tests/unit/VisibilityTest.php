@@ -99,7 +99,12 @@ class VisibilityTest extends TestCase {
 	 */
 	public function test_every_public_query_excludes_passwords() {
 		GC_Unit::$queries = [];
-		Api\get_games( new WP_REST_Request( [ 'per_page' => 10, 'page' => 1, 'orderby' => 'title', 'order' => 'ASC' ] ) );
+		Api\get_games( new WP_REST_Request( [
+			'per_page' => 10,
+			'page' => 1,
+			'orderby' => 'title',
+			'order' => 'ASC',
+		] ) );
 		Shortcode\get_games( [] );
 		Shortcode\get_games( [ $this->ids['FX-C1'] ] );
 
