@@ -21,7 +21,7 @@
     "css-minimizer-webpack-plugin": "^8.0.0",
     "mini-css-extract-plugin": "^2.9.2",
     "postcss-loader": "^8.2.1",
-    "sass": "^1.86.3",
+    "sass": "^2.2.0",
     "sass-loader": "^17.0.0",
     "style-loader": "^4.0.0",
     "webpack": "^5.105.4",
